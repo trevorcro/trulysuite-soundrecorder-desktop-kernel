@@ -33,7 +33,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  # write: the run's release (its sealed files).
+  contents: write
 
 env:
   # Must be the PC's Flutter exactly: the kernel's format is tied to it.
@@ -106,6 +107,18 @@ jobs:
         env:
           TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
         run: bash .github/scripts/seal.sh out
+
+      # A release of this run (the user, 2026-12-18: GitHub's Actions artifacts
+      # come down slowly; release files come from another server). Sealed, so
+      # public is no worse than the artifact; the PC deletes it once down.
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: windows-run-${{ github.run_id }}
+        run: |
+          gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes "Encrypted build output of run ${{ github.run_id }}; removed once fetched." --latest=false
 
       - uses: actions/upload-artifact@v4
         with:
